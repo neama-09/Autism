@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BrightCards — Alphabets & Numbers Learning</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#f8fafc;
+      --accent:#06b6d4;
+      --muted:#9ca3af;
+      --success:#10b981;
+      --danger:#ef4444;
+      --focus: 0 6px 18px rgba(6,182,212,0.18);
+      --rounded:14px;
+      font-family: "Segoe UI", Roboto, system-ui, -apple-system, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#0b1220 0%, #071223 100%);color:#e6eef6}
+    .app {
+      max-width:1100px;
+      margin:28px auto;
+      padding:20px;
+      display:grid;
+      grid-template-columns: 380px 1fr;
+      gap:20px;
+    }
+
+    /* Left panel (controls & dashboard) */
+    .panel {
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border-radius:var(--rounded);
+      padding:18px;
+      box-shadow:var(--focus);
+      min-height:520px;
+    }
+    h1{margin:0 0 8px;font-size:20px}
+    .subtitle{color:var(--muted);font-size:13px;margin-bottom:12px}
+
+    .controls{display:flex;flex-direction:column;gap:12px}
+    .btn{
+      background:var(--accent);
+      color:#042027;
+      padding:12px 14px;
+      border-radius:10px;
+      border:none;
+      font-weight:600;
+      font-size:15px;
+      cursor:pointer;
+      box-shadow:0 6px 12px rgba(6,182,212,0.12);
+    }
+    .btn.secondary{background:transparent;color:var(--accent);border:1px solid rgba(6,182,212,0.12);box-shadow:none}
+    .btn.warn{background:var(--danger);color:#fff}
+    .small{padding:8px 10px;font-size:13px;border-radius:8px}
+
+    .row{display:flex;gap:8px;align-items:center}
+    label{font-size:13px;color:var(--muted);}
+
+    /* Main panel (flashcards & quiz) */
+    .main {
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:var(--rounded);
+      padding:18px;
+      min-height:520px;
+      box-shadow:var(--focus);
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+
+    .card {
+      background:var(--card);
+      color:#071223;
+      border-radius:14px;
+      padding:20px;
+      display:flex;
+      gap:18px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .big-emoji{
+      font-size:72px;
+      line-height:1;
+    }
+    .card-left{display:flex;flex-direction:column;gap:8px}
+    .letter{font-size:48px;font-weight:800;letter-spacing:2px}
+    .word{font-size:18px;color:var(--muted);font-weight:600}
+
+    /* grid of small cards */
+    .grid {
+      display:grid;
+      grid-template-columns: repeat(auto-fit,minmax(120px,1fr));
+      gap:12px;
+    }
+    .tile{
+      background:linear-gradient(180deg,#0ea5a5 0%, #06b6d4 100%);
+      color:white;
+      border-radius:12px;
+      height:110px;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      gap:6px;
+      font-weight:700;
+      cursor:pointer;
+      user-select:none;
+      transition:transform .12s ease, box-shadow .12s ease;
+      box-shadow:0 8px 20px rgba(6,182,212,0.12);
+    }
+    .tile:active{transform:scale(.98)}
+    .tile .t-emoji{font-size:34px}
+    .tile .t-label{font-size:18px}
+
+    /* Quiz options */
+    .options{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .option{
+      background:#07232a;
+      color:#e6fdfd;
+      border-radius:10px;
+      padding:14px;
+      text-align:center;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow:0 6px 10px rgba(0,0,0,0.4);
+    }
+    .option.correct{outline:3px solid rgba(16,185,129,0.18);box-shadow:0 10px 30px rgba(16,185,129,0.12)}
+    .option.wrong{outline:3px solid rgba(239,68,68,0.14);box-shadow:0 10px 30px rgba(239,68,68,0.08)}
+
+    /* progress */
+    .progress{
+      background:rgba(255,255,255,0.04);
+      border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;
+    }
+    .stars{display:flex;gap:8px;align-items:center}
+    .star{font-size:20px}
+    .badge{background:linear-gradient(90deg,#f59e0b,#f97316);color:white;padding:6px 10px;border-radius:10px;font-weight:700}
+
+    /* footer small */
+    .muted{color:var(--muted);font-size:13px}
+    .center{text-align:center}
+
+    /* responsive */
+    @media(max-width:980px){
+      .app{grid-template-columns:1fr; padding:14px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="BrightCards Learning App">
+    <!-- Left Panel -->
+    <section class="panel" aria-labelledby="title">
+      <div>
+        <h1 id="title">BrightCards</h1>
+        <div class="subtitle">Fun, calm & focused learning for kids — Alphabets & Numbers</div>
+      </div>
+
+      <div class="controls" role="region" aria-label="Controls">
+        <div class="row">
+          <button class="btn" id="modeFlash">Flashcards</button>
+          <button class="btn secondary" id="modeQuiz">Quick Quiz</button>
+        </div>
+
+        <div class="row" style="margin-top:6px">
+          <button class="small btn secondary" id="showAlpha">Alphabets</button>
+          <button class="small btn secondary" id="showNums">Numbers</button>
+        </div>
+
+        <div style="margin-top:8px" class="row">
+          <label><input type="checkbox" id="soundToggle" checked/> Sound</label>
+          <label style="margin-left:12px"><input type="checkbox" id="phonicsToggle" checked/> Phonics</label>
+        </div>
+
+        <div>
+          <label class="muted">Voice speed</label>
+          <input id="voiceRate" type="range" min="0.6" max="1.6" step="0.1" value="1" />
+        </div>
+
+        <div style="margin-top:12px" class="progress" aria-live="polite">
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <div>
+              <div class="muted">Stars</div>
+              <div class="stars" id="starsWrap"></div>
+            </div>
+            <div class="center">
+              <div class="muted">Badges</div>
+              <div id="badgesWrap" style="margin-top:6px"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="muted">Progress</div>
+            <div id="progressBar" style="background:rgba(255,255,255,0.04);border-radius:8px;height:12px;margin-top:6px;overflow:hidden">
+              <div id="progressFill" style="height:100%;width:0;background:linear-gradient(90deg,#06b6d4,#0ea5a5)"></div>
+            </div>
+            <div id="progressText" class="muted" style="margin-top:6px">0 / 52 correct</div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="small btn secondary" id="resetProgress">Reset</button>
+            <button class="small btn" id="celebrate">Reward 🎉</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="muted">Tip</div>
+          <div class="muted" style="font-size:13px;margin-top:6px">Use the "Flashcards" to explore. Switch to "Quick Quiz" for a game-style test. Encourage the child with stars for every 5 correct answers.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Panel -->
+    <main class="main" role="main" aria-live="polite">
+      <!-- top card / live display -->
+      <div class="card" id="liveCard" aria-hidden="false">
+        <div class="card-left">
+          <div id="liveLetter" class="letter">A</div>
+          <div id="liveWord" class="word">Apple</div>
+        </div>
+        <div class="big-emoji" id="liveEmoji">🍎</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="small btn" id="speakBtn">🔊 Speak</button>
+          <button class="small btn secondary" id="nextBtn">Next</button>
+        </div>
+      </div>
+
+      <!-- grid / tiles -->
+      <div id="gridWrap" class="grid" aria-label="Cards grid"></div>
+
+      <!-- quiz area -->
+      <div id="quizArea" style="display:none">
+        <div class="card" style="align-items:center">
+          <div class="card-left">
+            <div id="quizPrompt" class="letter" style="font-size:40px">Which picture matches:</div>
+            <div id="quizSub" class="muted" style="font-size:14px">Tap the correct card below</div>
+          </div>
+          <div id="quizEmoji" class="big-emoji">🍎</div>
+        </div>
+
+        <div class="options" id="quizOptions" style="margin-top:10px"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /***********************
+     * Data & Helpers
+     ***********************/
+    // Alphabet data: letter => [word, emoji]
+    const ALPHAS = [
+      ['A','Apple','🍎'],
+      ['B','Ball','⚽'],
+      ['C','Cat','🐱'],
+      ['D','Dog','🐶'],
+      ['E','Elephant','🐘'],
+      ['F','Fish','🐠'],
+      ['G','Grapes','🍇'],
+      ['H','House','🏠'],
+      ['I','Ice cream','🍦'],
+      ['J','Juice','🧃'],
+      ['K','Kite','🪁'],
+      ['L','Lion','🦁'],
+      ['M','Moon','🌙'],
+      ['N','Nest','🪺'],
+      ['O','Orange','🍊'],
+      ['P','Panda','🐼'],
+      ['Q','Queen','👑'],
+      ['R','Rocket','🚀'],
+      ['S','Sun','☀️'],
+      ['T','Tree','🌳'],
+      ['U','Umbrella','☂️'],
+      ['V','Violin','🎻'],
+      ['W','Whale','🐋'],
+      ['X','Xylophone','🎹'],
+      ['Y','Yacht','🛥️'],
+      ['Z','Zebra','🦓']
+    ];
+
+    // Numbers 1-10
+    const NUMS = [
+      ['1','One','1️⃣'],
+      ['2','Two','2️⃣'],
+      ['3','Three','3️⃣'],
+      ['4','Four','4️⃣'],
+      ['5','Five','5️⃣'],
+      ['6','Six','6️⃣'],
+      ['7','Seven','7️⃣'],
+      ['8','Eight','8️⃣'],
+      ['9','Nine','9️⃣'],
+      ['10','Ten','🔟']
+    ];
+
+    // Settings & state
+    const state = {
+      mode: 'flash', // 'flash' or 'quiz'
+      set: 'alpha', // 'alpha' or 'num'
+      index: 0,
+      sound:true,
+      phonics:true,
+      voiceRate:1,
+      progress: loadProgress() // {correct: number, totalSeen: number, correctMap: {A:count,...}, stars: n, badges: []}
+    };
+
+    // DOM elements
+    const liveLetter = document.getElementById('liveLetter');
+    const liveWord = document.getElementById('liveWord');
+    const liveEmoji = document.getElementById('liveEmoji');
+    const gridWrap = document.getElementById('gridWrap');
+    const modeFlashBtn = document.getElementById('modeFlash');
+    const modeQuizBtn = document.getElementById('modeQuiz');
+    const showAlphaBtn = document.getElementById('showAlpha');
+    const showNumsBtn = document.getElementById('showNums');
+    const speakBtn = document.getElementById('speakBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const soundToggle = document.getElementById('soundToggle');
+    const phonicsToggle = document.getElementById('phonicsToggle');
+    const voiceRate = document.getElementById('voiceRate');
+    const starsWrap = document.getElementById('starsWrap');
+    const badgesWrap = document.getElementById('badgesWrap');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const resetBtn = document.getElementById('resetProgress');
+    const celebrateBtn = document.getElementById('celebrate');
+
+    const quizArea = document.getElementById('quizArea');
+    const quizOptions = document.getElementById('quizOptions');
+    const quizEmoji = document.getElementById('quizEmoji');
+
+    // Initialize
+    renderAll();
+    attachEvents();
+
+    /***********************
+     * Rendering & UI
+     ***********************/
+    function renderAll(){
+      soundToggle.checked = state.sound;
+      phonicsToggle.checked = state.phonics;
+      voiceRate.value = state.voiceRate;
+      updateLiveCard();
+      renderGrid();
+      updateProgressUI();
+      setMode(state.mode);
+    }
+
+    function setMode(m){
+      state.mode = m;
+      if(m === 'flash'){
+        document.getElementById('gridWrap').style.display = 'grid';
+        quizArea.style.display = 'none';
+      } else {
+        document.getElementById('gridWrap').style.display = 'none';
+        quizArea.style.display = 'block';
+        startQuizRound();
+      }
+      modeFlashBtn.style.opacity = m==='flash'?1:0.7;
+      modeQuizBtn.style.opacity = m==='quiz'?1:0.7;
+    }
+
+    function updateLiveCard(){
+      const list = state.set === 'alpha' ? ALPHAS : NUMS;
+      const item = list[state.index % list.length];
+      liveLetter.innerText = item[0];
+      liveWord.innerText = item[1];
+      liveEmoji.innerText = item[2];
+    }
+
+    function renderGrid(){
+      gridWrap.innerHTML = '';
+      const list = state.set === 'alpha' ? ALPHAS : NUMS;
+      for(let i=0;i<list.length;i++){
+        const [label,word,emoji] = list[i];
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        tile.innerHTML = `<div class="t-emoji">${emoji}</div><div class="t-label">${label}</div>`;
+        tile.tabIndex = 0;
+        tile.setAttribute('role','button');
+        tile.setAttribute('aria-label', word+' card');
+        tile.addEventListener('click', ()=> onTileClick(i));
+        tile.addEventListener('keydown', (e)=>{ if(e.key==='Enter') onTileClick(i);});
+        gridWrap.appendChild(tile);
+      }
+    }
+
+    /***********************
+     * Actions
+     ***********************/
+    function onTileClick(i){
+      const list = state.set === 'alpha' ? ALPHAS : NUMS;
+      const [label,word,emoji] = list[i];
+      // reveal in live card
+      liveLetter.innerText = label;
+      liveWord.innerText = word;
+      liveEmoji.innerText = emoji;
+      state.index = i;
+      if(state.sound) speak(`${label}. ${state.phonics ? spellOut(label) : word}`, state.voiceRate);
+    }
+
+    function nextCard(){
+      const list = state.set === 'alpha' ? ALPHAS : NUMS;
+      state.index = (state.index + 1) % list.length;
+      updateLiveCard();
+      if(state.sound) speakCurrent();
+    }
+
+    function speakCurrent(){
+      const list = state.set === 'alpha' ? ALPHAS : NUMS;
+      const [label,word] = list[state.index % list.length];
+      const toSay = state.phonics ? `${label}. ${spellOut(label)}. ${word}` : `${label}. ${word}`;
+      speak(toSay, state.voiceRate);
+    }
+
+    function spellOut(text){
+      // simple phonics: say letters separated (for A -> "A" only; but for words use each letter)
+      if(text.length===1) return text;
+      return text.split('').join(', ');
+    }
+
+    /***********************
+     * Quiz logic
+     ***********************/
+    let quizCurrent = null; // index in list
+    function startQuizRound(){
+      // pick a random item from the set
+      const list = state.set === 'alpha' ? ALPHAS : NUMS;
+      const idx = Math.floor(Math.random() * list.length);
+      quizCurrent = idx;
+      const [label,word,emoji] = list[idx];
+      quizEmoji.innerText = emoji;
+      // assemble options: include correct + 3 random others
+      const options = new Set([idx]);
+      while(options.size < 4){
+        options.add(Math.floor(Math.random() * list.length));
+      }
+      const optArr = shuffle(Array.from(options));
+      // render
+      quizOptions.innerHTML = '';
+      optArr.forEach(i=>{
+        const [l,w,e] = list[i];
+        const opt = document.createElement('div');
+        opt.className='option';
+        opt.tabIndex=0;
+        opt.innerHTML = `<div style="font-size:28px">${e}</div><div style="margin-top:6px">${l}</div>`;
+        opt.addEventListener('click', ()=> handleChoice(i,opt));
+        opt.addEventListener('keydown',(ev)=>{ if(ev.key==='Enter') handleChoice(i,opt) });
+        quizOptions.appendChild(opt);
+      });
+      // speak prompt
+      if(state.sound) speak(`Find ${word}`, state.voiceRate);
+    }
+
+    function handleChoice(choiceIndex, elementEl){
+      const list = state.set === 'alpha' ? ALPHAS : NUMS;
+      const correct = choiceIndex === quizCurrent;
+      // visual feedback
+      if(correct){
+        elementEl.classList.add('correct');
+        // update progress
+        recordCorrect(list[quizCurrent][0]);
+        if(state.sound) speak('Great! Correct!', state.voiceRate);
+      } else {
+        elementEl.classList.add('wrong');
+        if(state.sound) speak('Try again!', state.voiceRate);
+      }
+      // disable all options briefly, then new round
+      Array.from(quizOptions.children).forEach(node => node.style.pointerEvents='none');
+      setTimeout(()=>{
+        Array.from(quizOptions.children).forEach(node => {
+          node.style.pointerEvents='auto'; node.classList.remove('correct','wrong');
+        });
+        startQuizRound();
+      }, 900);
+    }
+
+    /***********************
+     * Progress & Rewards
+     ***********************/
+    function loadProgress(){
+      try{
+        const raw = localStorage.getItem('brightcards-progress');
+        if(!raw) {
+          const initial = {correct:0,totalSeen:0,correctMap:{},stars:0,badges:[]};
+          localStorage.setItem('brightcards-progress', JSON.stringify(initial));
+          return initial;
+        }
+        return JSON.parse(raw);
+      }catch(e){
+        return {correct:0,totalSeen:0,correctMap:{},stars:0,badges:[]};
+      }
+    }
+
+    function saveProgress(){
+      localStorage.setItem('brightcards-progress', JSON.stringify(state.progress));
+      updateProgressUI();
+    }
+
+    function recordCorrect(key){
+      state.progress.correct++;
+      state.progress.totalSeen++;
+      state.progress.correctMap[key] = (state.progress.correctMap[key]||0) + 1;
+
+      // add star for every 5 corrects
+      const prevStars = state.progress.stars || 0;
+      const newStars = Math.floor(state.progress.correct / 5);
+      if(newStars > prevStars){
+        state.progress.stars = newStars;
+        // award badge on milestones
+        if(newStars === 2) awardBadge('Bronze Learner');
+        if(newStars === 4) awardBadge('Silver Learner');
+        if(newStars === 6) awardBadge('Gold Learner');
+      }
+      saveProgress();
+    }
+
+    function awardBadge(name){
+      if(!state.progress.badges.includes(name)){
+        state.progress.badges.push(name);
+        saveProgress();
+      }
+    }
+
+    function resetProgress(){
+      if(!confirm('Reset progress? This clears stars and badges.')) return;
+      state.progress = {correct:0,totalSeen:0,correctMap:{},stars:0,badges:[]};
+      saveProgress();
+    }
+
+    function updateProgressUI(){
+      // stars
+      starsWrap.innerHTML = '';
+      const s = state.progress.stars || 0;
+      for(let i=0;i<5;i++){
+        const span = document.createElement('span');
+        span.className='star';
+        span.innerText = i < s ? '⭐' : '☆';
+        starsWrap.appendChild(span);
+      }
+      // badges
+      badgesWrap.innerHTML = '';
+      (state.progress.badges || []).forEach(b=>{
+        const d = document.createElement('span');
+        d.className = 'badge';
+        d.innerText = b;
+        d.style.marginRight = '6px';
+        badgesWrap.appendChild(d);
+      });
+      // progressbar: we consider total possible = 26 alphabets + 10 numbers = 36 (but we'll show relative)
+      const totalCorrect = state.progress.correct;
+      const totalPossible = (ALPHAS.length + NUMS.length);
+      const pct = Math.min(100, Math.round((totalCorrect/totalPossible)*100));
+      progressFill.style.width = pct + '%';
+      progressText.innerText = `${totalCorrect} / ${totalPossible} correct (total attempts)`;
+    }
+
+    /***********************
+     * Utilities
+     ***********************/
+    function shuffle(arr){ return arr.sort(()=>Math.random()-0.5); }
+
+    // speak using Web Speech API
+    function speak(text, rate=1.0){
+      if(!('speechSynthesis' in window)) return;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = rate;
+      // choose a calm voice if available
+      const voices = speechSynthesis.getVoices();
+      if(voices.length){
+        // find a female english voice or default
+        const candidate = voices.find(v => v.lang.startsWith('en') && /female|woman|female/i.test(v.name)) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+        if(candidate) utter.voice = candidate;
+      }
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utter);
+    }
+
+    /***********************
+     * Event wiring
+     ***********************/
+    function attachEvents(){
+      modeFlashBtn.addEventListener('click', ()=>setMode('flash'));
+      modeQuizBtn.addEventListener('click', ()=>setMode('quiz'));
+      showAlphaBtn.addEventListener('click', ()=>{ state.set='alpha'; state.index=0; renderAll(); });
+      showNumsBtn.addEventListener('click', ()=>{ state.set='num'; state.index=0; renderAll(); });
+      speakBtn.addEventListener('click', ()=>{ if(state.sound) speakCurrent(); });
+      nextBtn.addEventListener('click', ()=>{ nextCard(); });
+      soundToggle.addEventListener('change', (e)=>{ state.sound = e.target.checked; });
+      phonicsToggle.addEventListener('change', (e)=>{ state.phonics = e.target.checked; });
+      voiceRate.addEventListener('input', (e)=>{ state.voiceRate = parseFloat(e.target.value); });
+      resetBtn.addEventListener('click', resetProgress);
+      celebrateBtn.addEventListener('click', ()=> celebrateStars());
+
+      // keyboard friendly: left/right to move cards, space to speak
+      window.addEventListener('keydown', (e)=>{
+        if(e.key === 'ArrowRight') nextCard();
+        if(e.key === ' ') { e.preventDefault(); if(state.sound) speakCurrent(); }
+      });
+
+      // make sure speech voices are loaded
+      window.speechSynthesis.onvoiceschanged = ()=>{};
+    }
+
+    /***********************
+     * Rewards / Visual celebration
+     ***********************/
+    function celebrateStars(){
+      // playful confetti using emojis
+      const overlay = document.createElement('div');
+      overlay.style.position='fixed';
+      overlay.style.left=0;overlay.style.top=0;overlay.style.right=0;overlay.style.bottom=0;
+      overlay.style.pointerEvents='none';
+      overlay.style.zIndex=9999;
+      document.body.appendChild(overlay);
+
+      const emojis = ['🎉','✨','⭐','🌟','🎈'];
+      const fragments = [];
+      for(let i=0;i<30;i++){
+        const span = document.createElement('div');
+        span.style.position='absolute';
+        span.style.left = Math.random()*100 + '%';
+        span.style.top = '-10%';
+        span.style.fontSize = (12+Math.random()*30)+'px';
+        span.style.opacity = '0.95';
+        span.innerText = emojis[Math.floor(Math.random()*emojis.length)];
+        overlay.appendChild(span);
+        fragments.push(span);
+        // animate down
+        const endY = window.innerHeight + 40 + Math.random()*200;
+        span.animate([
+          { transform: 'translateY(0) rotate(0deg)', opacity:1 },
+          { transform: `translateY(${endY}px) rotate(${Math.random()*360}deg)`, opacity:0.9 }
+        ], { duration: 1800 + Math.random()*1200, easing:'cubic-bezier(.2,.9,.2,1)'});
+      }
+      setTimeout(()=> overlay.remove(), 2100);
+      if(state.sound) speak('Yay! Great job! Here is a reward!', state.voiceRate);
+    }
+
+    // initial click safety for older browsers with autoplay restrictions
+    document.addEventListener('click', function one(){
+      document.removeEventListener('click', one);
+      // warm up speech voices
+      if(window.speechSynthesis && state.sound){
+        try{ speak('Welcome to BrightCards', state.voiceRate); } catch(e){}
+      }
+    });
+
+  </script>
+</body>
+</html>
